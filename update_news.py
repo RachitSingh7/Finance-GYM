@@ -8,13 +8,21 @@ FEEDS = {
     "SEBI": "https://www.sebi.gov.in/sebirss.xml",
 }
 
+def summarise(text, title):
+    text = html.unescape(text or "")
+    text = re.sub(r"(?s)<(script|style)\b.*?</\1>|<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", html.unescape(text)).strip()
+    if text.lower() == title.lower():
+        return ""
+    return text if len(text) <= 220 else text[:220].rsplit(" ", 1)[0] + "..."
+
 def parse(data):
     out = []
     for item in ET.fromstring(data.strip()).iter("item"):
         title = html.unescape(re.sub(r"\s+", " ", item.findtext("title") or "")).strip()
         link = (item.findtext("link") or "").strip()
         if title and link.startswith("http"):
-            out.append({"title": title, "link": link, "date": (item.findtext("pubDate") or "").strip()})
+            out.append({"title": title, "link": link, "summary": summarise(item.findtext("description"), title), "date": (item.findtext("pubDate") or "").strip()})
     return out[:6]
 
 def main():
